@@ -1,0 +1,10 @@
+target/
+dbt_packages/
+logs/
+.user.yml
+.vscode/
+.claude/
+
+# credentials never go in the repo
+profiles.yml
+*.json

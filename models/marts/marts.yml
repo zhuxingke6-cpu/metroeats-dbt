@@ -1,0 +1,144 @@
+version: 2
+
+models:
+  - name: fct_order_lines
+    description: >
+      Central fact. Grain: one row per order line item (5,011 rows).
+      Measures: quantity, unit_price, gross_amount, discount_amount, net_amount.
+    columns:
+      - name: order_line_key
+        description: order_id * 100 + line_no (an order has at most 4 lines).
+        tests:
+          - unique:
+              description: >
+                The grain. If the SCD join matched two customer versions for one
+                order (overlapping dates), lines would be duplicated here and
+                gross sales inflated with no error anywhere else.
+          - not_null
+      - name: customer_key
+        tests:
+          - not_null:
+              description: >
+                NULL means the order time fell outside every version window
+                (e.g. an order before effective_from). Those lines would drop
+                out of every loyalty-tier and customer-city report.
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+              description: >
+                Every line must land on a real customer version, or tier
+                totals stop adding up to company totals.
+      - name: restaurant_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+              description: >
+                Sales are attributed to the restaurant on the order (not the
+                menu catalog). An orphan key loses that branch's sales from the
+                cuisine and brand rankings.
+      - name: item_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_item')
+                field: item_key
+      - name: driver_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_key
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+              description: >
+                dim_date is generated for 2024-2025. An order outside that range
+                would join to nothing and disappear from monthly trends and the
+                running-total query.
+      - name: order_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+
+  - name: fct_orders
+    description: Companion fact at order grain (2,600 rows). Holds tip_amount.
+    columns:
+      - name: order_id
+        tests:
+          - unique:
+              description: >
+                One row per order is what makes tip_amount additive. A duplicate
+                order counts its tip twice in tips-per-tier reports.
+          - not_null
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+  - name: dim_customer
+    description: SCD Type 2 customer dimension, one row per customer version.
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate key for one customer version. Must be unique because both
+          facts join on it: a duplicate would fan out that customer's lines and
+          inflate gross sales for their tier and city.
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+      - name: is_current
+        tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+              description: >
+                Reports of "current customers by tier" filter is_current. A NULL
+                flag (e.g. dbt_valid_to not set) would drop the customer from
+                current counts while still existing in history.
+
+  - name: dim_restaurant
+    columns:
+      - name: restaurant_key
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_item
+    columns:
+      - name: item_key
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_driver
+    columns:
+      - name: driver_key
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests:
+          - unique:
+              description: >
+                A repeated date_key would double every order on that day in
+                monthly totals and in the running-total query.
+          - not_null

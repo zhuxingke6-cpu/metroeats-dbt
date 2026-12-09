@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: metroeats_raw
+    description: >
+      Raw MetroEats export loaded by scripts/load_raw.py. Every column is STRING
+      so the export is kept exactly as delivered; staging does all casting.
+    database: aly-6600-mini-project-1
+    schema: metroeats_raw
+    tables:
+      - name: orders
+        description: One row per order line item (denormalized extract, 5,011 rows).
+      - name: customers
+        description: Customer master, one row per customer (200 rows).
+      - name: restaurants
+        description: Restaurant master, one row per restaurant_id (42 rows, IDs 41/42 look like re-entries of 1/2).
+      - name: menu_items
+        description: Menu catalog, one row per item (150 rows).
+      - name: drivers
+        description: Delivery fleet, one row per driver (30 rows).

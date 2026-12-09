@@ -1,0 +1,108 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: One row per raw order line, typed and with casing cleaned. No reshaping.
+    columns:
+      - name: order_id
+        description: Order number. Not unique here (1-4 lines per order).
+        tests:
+          - not_null:
+              description: >
+                int_orders groups by order_id. A NULL id would merge unrelated
+                lines into one fake "NULL order", so fct_orders would report a
+                basket and tip that no customer placed.
+      - name: customer_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+              description: >
+                The fact looks up the customer version by customer_id + order
+                time. An id missing from the master gets a NULL customer_key and
+                its sales vanish from every loyalty-tier and city report.
+      - name: order_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+              description: >
+                The raw column has 5 spellings. Every revenue query filters
+                order_status = 'delivered'; a spelling the cleanup misses
+                (e.g. 'Delivered ') silently drops those orders from sales.
+      - name: payment_method
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['card', 'paypal', 'apple_pay']
+              description: >
+                'PayPal' and 'paypal' are 1,012 and 1,044 lines. If one slips
+                through, the payment-mix report shows PayPal split in two and
+                understates its share by about half.
+
+  - name: stg_customers
+    description: Customer master, typed. Source of snap_customers.
+    columns:
+      - name: customer_id
+        tests:
+          - unique:
+              description: >
+                unique_key of snap_customers. A duplicate id makes the snapshot
+                MERGE fail, or opens two "current" versions; the fact's
+                point-in-time join then matches both and doubles that
+                customer's order lines.
+          - not_null:
+              description: >
+                A NULL key never matches its earlier snapshot row, so every
+                snapshot run would insert it again as a new current version.
+      - name: loyalty_tier
+        tests:
+          - not_null:
+              description: >
+                loyalty_tier is a check column. NULL compared to a value is not
+                "different" in SQL, so a tier that goes missing would not open a
+                new version and history would silently stop.
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+              description: >
+                Tier is the main Type 2 attribute. A casing variant ('gold')
+                would be seen by the check strategy as a tier change, creating a
+                fake Gold -> gold version and splitting Gold revenue in two.
+
+  - name: stg_restaurants
+    columns:
+      - name: restaurant_id
+        tests:
+          - unique:
+              description: >
+                dim_restaurant keeps one row per restaurant_id. A repeated id
+                would fan out every order line of that branch, doubling its
+                gross sales in cuisine and city rankings.
+          - not_null
+
+  - name: stg_menu_items
+    columns:
+      - name: item_id
+        tests:
+          - unique:
+              description: >
+                A repeated item_id gives dim_item two rows; every line of that
+                item would join twice and double its units and revenue.
+          - not_null
+      - name: item_category
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Appetizer', 'Entree', 'Side', 'Dessert', 'Drink']
+              description: >
+                Category drives category_group (Food vs Beverage). An unexpected
+                label would fall into 'Food' by default and misstate beverage share.
+
+  - name: stg_drivers
+    columns:
+      - name: driver_id
+        tests:
+          - unique
+          - not_null

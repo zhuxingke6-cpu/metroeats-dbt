@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: int_order_lines
+    description: Fact grain (one row per order line) with line_no and derived measures.
+  - name: int_orders
+    description: One row per order; the only place the order-level tip is taken once.
+    columns:
+      - name: order_id
+        tests:
+          - unique:
+              description: >
+                fct_orders inherits this grain. A duplicate order would count
+                its tip twice, the exact overstatement (x1.93) this model exists
+                to remove.
+  - name: int_customer_versions
+    description: Snapshot rows turned into dated dimension versions with stable surrogate keys.
+  - name: int_restaurants
+    description: Restaurants with flattened brand_name and a duplicate-candidate flag.

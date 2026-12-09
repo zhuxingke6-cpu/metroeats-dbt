@@ -1,0 +1,24 @@
+name: 'metroeats'
+version: '1.0.0'
+
+profile: 'metroeats'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+analysis-paths: ["analyses"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Staging and intermediate are views (cheap, always current).
+# Marts are tables so BI and the window-function queries read stored results.
+models:
+  metroeats:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
