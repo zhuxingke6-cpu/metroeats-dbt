@@ -80,7 +80,11 @@ models:
                 dim_restaurant keeps one row per restaurant_id. A repeated id
                 would fan out every order line of that branch, doubling its
                 gross sales in cuisine and city rankings.
-          - not_null
+          - not_null:
+              description: >
+                Orders find restaurant_key through this id. A NULL id leaves the
+                branch's lines with no restaurant, so they drop out of the
+                cuisine and brand rankings (Q1).
 
   - name: stg_menu_items
     columns:
@@ -90,7 +94,10 @@ models:
               description: >
                 A repeated item_id gives dim_item two rows; every line of that
                 item would join twice and double its units and revenue.
-          - not_null
+          - not_null:
+              description: >
+                Lines find item_key through this id. A NULL id leaves them with
+                no item, so they drop out of category and price-band totals.
       - name: item_category
         tests:
           - accepted_values:
@@ -104,5 +111,11 @@ models:
     columns:
       - name: driver_id
         tests:
-          - unique
-          - not_null
+          - unique:
+              description: >
+                A repeated driver_id gives dim_driver two rows, so each of that
+                driver's deliveries joins twice and per-driver counts double.
+          - not_null:
+              description: >
+                A NULL id never matches an order's driver, so those deliveries
+                lose their driver_key and drop out of per-driver reports.

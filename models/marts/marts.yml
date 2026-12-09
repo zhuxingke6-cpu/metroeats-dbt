@@ -14,7 +14,11 @@ models:
                 The grain. If the SCD join matched two customer versions for one
                 order (overlapping dates), lines would be duplicated here and
                 gross sales inflated with no error anywhere else.
-          - not_null
+          - not_null:
+              description: >
+                The key is built from order_id and line_no. NULL means one of
+                them was lost upstream and the line can no longer be traced to
+                its order or de-duplicated.
       - name: customer_key
         tests:
           - not_null:
@@ -31,7 +35,10 @@ models:
                 totals stop adding up to company totals.
       - name: restaurant_key
         tests:
-          - not_null
+          - not_null:
+              description: >
+                A line with no restaurant drops out of every cuisine, brand and
+                city ranking, so Q1 shares would no longer add up to 100%.
           - relationships:
               arguments:
                 to: ref('dim_restaurant')
@@ -46,15 +53,24 @@ models:
               arguments:
                 to: ref('dim_item')
                 field: item_key
+              description: >
+                An orphan item_key drops the line's units and revenue from
+                category and price-band totals.
       - name: driver_key
         tests:
           - relationships:
               arguments:
                 to: ref('dim_driver')
                 field: driver_key
+              description: >
+                An orphan driver_key drops those deliveries from per-driver and
+                per-vehicle counts.
       - name: date_key
         tests:
-          - not_null
+          - not_null:
+              description: >
+                A line with no date falls out of the monthly trend (Q2) while
+                still counting in grand totals, so the months stop adding up.
           - relationships:
               arguments:
                 to: ref('dim_date')
@@ -68,6 +84,10 @@ models:
           - accepted_values:
               arguments:
                 values: ['delivered', 'cancelled']
+              description: >
+                Checked again after the reshaping because every revenue query
+                filters order_status = 'delivered' on this table; any other
+                value would silently leave sales out.
 
   - name: fct_orders
     description: Companion fact at order grain (2,600 rows). Holds tip_amount.
@@ -78,29 +98,44 @@ models:
               description: >
                 One row per order is what makes tip_amount additive. A duplicate
                 order counts its tip twice in tips-per-tier reports.
-          - not_null
+          - not_null:
+              description: >
+                A NULL order_id is one fake order built from unrelated lines; its
+                tip and basket would belong to no real customer.
       - name: customer_key
         tests:
-          - not_null
+          - not_null:
+              description: >
+                Q3 (tips by tier) joins on this key. A NULL drops the order and
+                its tip from every tier.
           - relationships:
               arguments:
                 to: ref('dim_customer')
                 field: customer_key
+              description: >
+                An orphan key also falls out of the tier join, so tier tips stop
+                adding up to total tips.
 
   - name: dim_customer
     description: SCD Type 2 customer dimension, one row per customer version.
     columns:
       - name: customer_key
-        description: >
-          Surrogate key for one customer version. Must be unique because both
-          facts join on it: a duplicate would fan out that customer's lines and
-          inflate gross sales for their tier and city.
+        description: Surrogate key for one customer version.
         tests:
-          - unique
-          - not_null
+          - unique:
+              description: >
+                Both facts join on it. A duplicate would fan out that customer's
+                lines and inflate gross sales for their tier and city.
+          - not_null:
+              description: >
+                Orders inside that version's date window would get a NULL
+                customer_key and drop out of tier reports.
       - name: customer_id
         tests:
-          - not_null
+          - not_null:
+              description: >
+                The fact finds the version for an order by customer_id + order
+                time. A NULL id makes that customer's versions unreachable.
       - name: is_current
         tests:
           - accepted_values:
@@ -116,22 +151,39 @@ models:
     columns:
       - name: restaurant_key
         tests:
-          - unique
-          - not_null
+          - unique:
+              description: >
+                A duplicate key fans out that branch's lines and doubles its
+                sales in the Q1 ranking.
+          - not_null:
+              description: >
+                A branch with a NULL key cannot be joined, so its sales vanish
+                from cuisine and brand reports.
 
   - name: dim_item
     columns:
       - name: item_key
         tests:
-          - unique
-          - not_null
+          - unique:
+              description: >
+                A duplicate key doubles the item's units and revenue in category
+                totals.
+          - not_null:
+              description: >
+                Lines of an item with a NULL key fall out of category and
+                price-band reports.
 
   - name: dim_driver
     columns:
       - name: driver_key
         tests:
-          - unique
-          - not_null
+          - unique:
+              description: >
+                A duplicate key doubles that driver's delivery count.
+          - not_null:
+              description: >
+                Deliveries of a driver with a NULL key lose their driver in
+                per-driver reports.
 
   - name: dim_date
     columns:
@@ -141,4 +193,7 @@ models:
               description: >
                 A repeated date_key would double every order on that day in
                 monthly totals and in the running-total query.
-          - not_null
+          - not_null:
+              description: >
+                A NULL date_key can never match the fact, so that day's orders
+                drop out of the monthly trend.
