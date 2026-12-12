@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "MetroEats"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9af8d1ef-17f3-5039-bc4b-d095adeb5335"
+  }
+}

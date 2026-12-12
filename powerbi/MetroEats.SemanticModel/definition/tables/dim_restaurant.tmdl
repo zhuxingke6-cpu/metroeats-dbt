@@ -1,0 +1,87 @@
+table dim_restaurant
+	lineageTag: 5401d7f1-7c87-5dab-a707-f12417908057
+
+	column restaurant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4cd917b1-0155-54b9-893c-c571f7e5dac3
+		summarizeBy: none
+		sourceColumn: restaurant_key
+
+	column restaurant_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 67eae595-5e4f-54dd-ad6b-b8fcd001b3b6
+		summarizeBy: none
+		sourceColumn: restaurant_id
+
+	column restaurant_name
+		dataType: string
+		lineageTag: a0043f36-20ce-5f29-a36f-8baaa9a6cf62
+		summarizeBy: none
+		sourceColumn: restaurant_name
+
+	column brand_name
+		dataType: string
+		lineageTag: 61d076d1-2ec3-5b6d-ac50-e0df7434ee40
+		summarizeBy: none
+		sourceColumn: brand_name
+
+	column cuisine
+		dataType: string
+		lineageTag: 76e67f0c-bdb6-56d9-affb-752d2f1e5e96
+		summarizeBy: none
+		sourceColumn: cuisine
+
+	column zip
+		dataType: string
+		lineageTag: 495de248-0102-5d4f-8455-9f98e60b13c8
+		summarizeBy: none
+		sourceColumn: zip
+
+	column city
+		dataType: string
+		lineageTag: 19b617f3-03ea-5700-80e2-a6abde8e49eb
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		lineageTag: 515179d3-b483-5a2a-b0dd-91b2fe676da1
+		summarizeBy: none
+		sourceColumn: state
+
+	column commission_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 3b97e14c-240b-5c91-baf2-03fb6051f0a9
+		summarizeBy: none
+		sourceColumn: commission_rate
+
+	column is_active
+		dataType: boolean
+		lineageTag: 87d21286-b134-5277-bde1-741dfb4344cd
+		summarizeBy: none
+		sourceColumn: is_active
+
+	column is_possible_duplicate
+		dataType: boolean
+		lineageTag: e348edaf-d337-5d22-b184-366b8a2eb473
+		summarizeBy: none
+		sourceColumn: is_possible_duplicate
+
+	partition dim_restaurant = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_restaurant", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"restaurant_key", "restaurant_id", "restaurant_name", "brand_name", "cuisine", "zip", "city", "state", "commission_rate", "is_active", "is_possible_duplicate"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"restaurant_key", Int64.Type}, {"restaurant_id", Int64.Type}, {"restaurant_name", type text}, {"brand_name", type text}, {"cuisine", type text}, {"zip", type text}, {"city", type text}, {"state", type text}, {"commission_rate", type number}, {"is_active", type logical}, {"is_possible_duplicate", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

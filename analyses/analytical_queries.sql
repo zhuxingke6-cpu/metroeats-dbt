@@ -1,5 +1,6 @@
 -- MetroEats Milestone 3: analytical queries against the dbt star schema
--- Dataset: aly-6600-mini-project-1.metroeats_dbt (BigQuery)
+-- Tables resolve through ref(); run `dbt compile -s analytical_queries` and use the
+-- SQL in target/compiled/metroeats/analyses/ (BigQuery).
 -- Revenue queries use delivered orders only and exclude the 62 lines flagged
 -- is_quantity_suspect (quantity = 99), which would otherwise dominate rankings.
 
@@ -14,8 +15,8 @@ WITH branch_sales AS (
         r.city,
         COUNT(DISTINCT f.order_id)  AS delivered_orders,
         SUM(f.gross_amount)         AS gross_sales
-    FROM `aly-6600-mini-project-1.metroeats_dbt.fct_order_lines` AS f
-    JOIN `aly-6600-mini-project-1.metroeats_dbt.dim_restaurant`  AS r
+    FROM {{ ref('fct_order_lines') }} AS f
+    JOIN {{ ref('dim_restaurant') }}  AS r
         ON r.restaurant_key = f.restaurant_key
     WHERE f.order_status = 'delivered'
       AND NOT f.is_quantity_suspect
@@ -44,8 +45,8 @@ WITH monthly AS (
         d.year_month,
         COUNT(DISTINCT f.order_id)  AS delivered_orders,
         SUM(f.gross_amount)         AS gross_sales
-    FROM `aly-6600-mini-project-1.metroeats_dbt.fct_order_lines` AS f
-    JOIN `aly-6600-mini-project-1.metroeats_dbt.dim_date`        AS d
+    FROM {{ ref('fct_order_lines') }} AS f
+    JOIN {{ ref('dim_date') }}        AS d
         ON d.date_key = f.date_key
     WHERE f.order_status = 'delivered'
       AND NOT f.is_quantity_suspect
@@ -80,10 +81,10 @@ WITH quarterly AS (
         COUNT(*)                    AS delivered_orders,
         COUNT(o.tip_amount)         AS orders_with_tip,
         ROUND(AVG(o.tip_amount), 2) AS avg_tip          -- NULLs skipped, recorded $0 kept
-    FROM `aly-6600-mini-project-1.metroeats_dbt.fct_orders`   AS o
-    JOIN `aly-6600-mini-project-1.metroeats_dbt.dim_customer` AS c
+    FROM {{ ref('fct_orders') }}   AS o
+    JOIN {{ ref('dim_customer') }} AS c
         ON c.customer_key = o.customer_key
-    JOIN `aly-6600-mini-project-1.metroeats_dbt.dim_date`     AS d
+    JOIN {{ ref('dim_date') }}     AS d
         ON d.date_key = o.date_key
     WHERE o.order_status = 'delivered'
     GROUP BY c.loyalty_tier, d.year_num, d.quarter_num

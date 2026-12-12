@@ -5,7 +5,7 @@ sources:
     description: >
       Raw MetroEats export loaded by scripts/load_raw.py. Every column is STRING
       so the export is kept exactly as delivered; staging does all casting.
-    database: aly-6600-mini-project-1
+    database: "{{ target.project }}"   # same GCP project as the profile
     schema: metroeats_raw
     tables:
       - name: orders

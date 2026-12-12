@@ -1,0 +1,97 @@
+table dim_customer
+	lineageTag: 3d9f1b63-f3ba-5dff-b62a-41639fdf6bcc
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 62886422-87ca-5388-b48c-d5aafe5bb2d4
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: e5ec7771-d77f-5f32-b6b6-fdeb33226d08
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column version_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 9f9347b3-0594-5f99-a536-8570a96c367a
+		summarizeBy: none
+		sourceColumn: version_no
+
+	column zip
+		dataType: string
+		lineageTag: 257edd08-2b90-558f-ba94-83938b650b21
+		summarizeBy: none
+		sourceColumn: zip
+
+	column city
+		dataType: string
+		lineageTag: 32c587c5-3fd6-5047-9cf7-19583b26c56e
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		lineageTag: e226fdc5-59db-5d4a-a126-a8d4800ec9e8
+		summarizeBy: none
+		sourceColumn: state
+
+	column loyalty_tier
+		dataType: string
+		lineageTag: 7e490dfe-8bc2-5d68-8df1-de0a31bbc3c6
+		summarizeBy: none
+		sourceColumn: loyalty_tier
+
+	column signup_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: f55c7c84-9c32-5004-9faa-e8922c4a98ac
+		summarizeBy: none
+		sourceColumn: signup_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column effective_from
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: c69f6eb4-79f3-5142-a55c-a0d2eb206728
+		summarizeBy: none
+		sourceColumn: effective_from
+
+		annotation UnderlyingDateTimeDataType = DateTime
+
+	column effective_to
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: d59843e5-59cc-59cc-86b8-ea776b4aba61
+		summarizeBy: none
+		sourceColumn: effective_to
+
+		annotation UnderlyingDateTimeDataType = DateTime
+
+	column is_current
+		dataType: boolean
+		lineageTag: 3383a215-3e93-57b8-837e-e20a1fcb7b74
+		summarizeBy: none
+		sourceColumn: is_current
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_customer", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"customer_key", "customer_id", "version_no", "zip", "city", "state", "loyalty_tier", "signup_date", "effective_from", "effective_to", "is_current"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"customer_key", Int64.Type}, {"customer_id", Int64.Type}, {"version_no", Int64.Type}, {"zip", type text}, {"city", type text}, {"state", type text}, {"loyalty_tier", type text}, {"signup_date", type date}, {"is_current", type logical}}),
+				    Result = Table.TransformColumns(Typed, {{"effective_from", each if _ is datetimezone then DateTimeZone.RemoveZone(DateTimeZone.ToUtc(_)) else _, type datetime}, {"effective_to", each if _ is datetimezone then DateTimeZone.RemoveZone(DateTimeZone.ToUtc(_)) else _, type datetime}})
+				in
+				    Result
+
+	annotation PBI_ResultType = Table

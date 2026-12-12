@@ -5,14 +5,18 @@ exactly as delivered (ZIP '02108' keeps its leading zero, 'DELIVERED' keeps its
 casing), and all casting/cleaning happens in the dbt staging models.
 
 Usage: python scripts/load_raw.py [project_id]
+       (default: the METROEATS_GCP_PROJECT environment variable)
 """
 import csv
+import os
 import pathlib
 import sys
 
 from google.cloud import bigquery
 
-PROJECT = sys.argv[1] if len(sys.argv) > 1 else "aly-6600-mini-project-1"
+PROJECT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("METROEATS_GCP_PROJECT")
+if not PROJECT:
+    sys.exit("Set METROEATS_GCP_PROJECT (or pass the project id as an argument).")
 DATASET = "metroeats_raw"
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
 TABLES = ["customers", "restaurants", "menu_items", "drivers", "orders"]

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "MetroEats"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "67781ee7-3ef4-5d2e-abaa-16dbb2d7e3aa"
+  }
+}

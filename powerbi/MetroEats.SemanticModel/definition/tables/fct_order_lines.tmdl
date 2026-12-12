@@ -1,0 +1,181 @@
+table fct_order_lines
+	lineageTag: d845e493-c710-571a-9eb3-3ac21951bc58
+
+	measure 'Delivered Gross (Clean)' = CALCULATE ( SUM ( fct_order_lines[gross_amount] ), KEEPFILTERS ( fct_order_lines[order_status] = "delivered" ), KEEPFILTERS ( fct_order_lines[is_quantity_suspect] = FALSE () ) )
+		formatString: \$#,0
+		lineageTag: bc020f08-c24d-541e-bc86-50e4c2a815a9
+
+	measure 'Delivered Gross (As Reported)' = CALCULATE ( SUM ( fct_order_lines[gross_amount] ), KEEPFILTERS ( fct_order_lines[order_status] = "delivered" ) )
+		formatString: \$#,0
+		lineageTag: 06455ad8-6dbe-59b2-b62f-4b5eb45d570d
+
+	measure 'Flagged Gross' = [Delivered Gross (As Reported)] - [Delivered Gross (Clean)]
+		formatString: \$#,0
+		lineageTag: b7255811-4454-5d9c-b793-17a3b7f5e738
+
+	measure 'Flagged Share of Reported' = DIVIDE ( [Flagged Gross], [Delivered Gross (As Reported)] )
+		formatString: 0.0%
+		lineageTag: 2e481dc7-acec-581e-8ab6-ed9afa35e7a8
+
+	measure 'Flagged Lines' = CALCULATE ( COUNTROWS ( fct_order_lines ), KEEPFILTERS ( fct_order_lines[order_status] = "delivered" ), KEEPFILTERS ( fct_order_lines[is_quantity_suspect] = TRUE () ) )
+		formatString: #,0
+		lineageTag: 23f31466-0697-5d9b-b12a-91dad1cb6c51
+
+	measure 'Lost Gross (Cancelled, Clean)' = CALCULATE ( SUM ( fct_order_lines[gross_amount] ), KEEPFILTERS ( fct_order_lines[order_status] = "cancelled" ), KEEPFILTERS ( fct_order_lines[is_quantity_suspect] = FALSE () ) )
+		formatString: \$#,0
+		lineageTag: 140f7a4b-7282-537f-9439-d203c839685a
+
+	measure 'Clean Rank' = IF ( ISINSCOPE ( dim_restaurant[restaurant_name] ) && NOT ISBLANK ( [Delivered Gross (Clean)] ), RANKX ( ALLSELECTED ( dim_restaurant[restaurant_name] ), [Delivered Gross (Clean)], , DESC, DENSE ) )
+		formatString: 0
+		lineageTag: be702500-3ab6-55af-9c0c-d383d4da3e3b
+
+	measure 'Reported Rank' = IF ( ISINSCOPE ( dim_restaurant[restaurant_name] ) && NOT ISBLANK ( [Delivered Gross (As Reported)] ), RANKX ( ALLSELECTED ( dim_restaurant[restaurant_name] ), [Delivered Gross (As Reported)], , DESC, DENSE ) )
+		formatString: 0
+		lineageTag: 9b1ea471-269a-5e29-af5b-d36fb66b407a
+
+	measure 'Top 10 Reported Rank' = IF ( [Reported Rank] <= 10, [Reported Rank] )
+		formatString: 0
+		lineageTag: a0c05e60-d018-59f1-96d1-63f5f7a3ae5b
+
+	measure 'Top 10 Clean Rank' = IF ( [Reported Rank] <= 10, [Clean Rank] )
+		formatString: 0
+		lineageTag: 98f1868f-a3a7-5bb0-8641-3dc0af843ead
+
+	measure 'Top 10 Reported Gross' = IF ( [Reported Rank] <= 10, [Delivered Gross (As Reported)] )
+		formatString: \$#,0
+		lineageTag: 5566f0cb-4ae8-558d-9f8c-169523a66765
+
+	measure 'Top 10 Clean Gross' = IF ( [Reported Rank] <= 10, [Delivered Gross (Clean)] )
+		formatString: \$#,0
+		lineageTag: c8f4f065-38e2-5076-b024-6d909db81e2b
+
+	column order_line_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7442d420-3c75-5914-8442-4220f3f82b4f
+		summarizeBy: none
+		sourceColumn: order_line_key
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: aae7e71b-85c9-5a40-9d6a-f3d4685f837d
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column line_no
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9ef1123c-3fd5-573f-bd37-1f4c889e2be8
+		summarizeBy: none
+		sourceColumn: line_no
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bbf64895-1af1-5c0b-8090-89568c828497
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bf961b82-15f2-5018-a011-aee4c9abf84a
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column restaurant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 10cf2591-234f-597e-a13c-71579dada8c7
+		summarizeBy: none
+		sourceColumn: restaurant_key
+
+	column item_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ee691ec6-2d53-55f2-9859-ba32039769f7
+		summarizeBy: none
+		sourceColumn: item_key
+
+	column driver_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 27891839-b746-5b07-931d-a3ffe98464d9
+		summarizeBy: none
+		sourceColumn: driver_key
+
+	column order_status
+		dataType: string
+		lineageTag: b95cd7cf-ce33-5ce0-8efe-9ec56a360509
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column payment_method
+		dataType: string
+		lineageTag: da00429e-2f9a-5cfe-b09a-ba595a21422e
+		summarizeBy: none
+		sourceColumn: payment_method
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: b3cb75c9-47c2-5bf4-b1f7-f460647463c8
+		summarizeBy: sum
+		sourceColumn: quantity
+
+	column unit_price
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: 2425c969-9ffc-5a37-9095-3161e3f279bd
+		summarizeBy: sum
+		sourceColumn: unit_price
+
+	column gross_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: 8201c340-006e-59d3-9596-94120cf69e30
+		summarizeBy: sum
+		sourceColumn: gross_amount
+
+	column discount_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: 21035956-60f8-59c5-b676-f41e4eb4d285
+		summarizeBy: sum
+		sourceColumn: discount_amount
+
+	column net_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: e275507b-f657-56d1-b7a0-784fff60aff0
+		summarizeBy: sum
+		sourceColumn: net_amount
+
+	column is_quantity_suspect
+		dataType: boolean
+		lineageTag: da280f44-7df5-5aee-b8b6-7eda172fbd79
+		summarizeBy: none
+		sourceColumn: is_quantity_suspect
+
+	partition fct_order_lines = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_order_lines", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"order_line_key", "order_id", "line_no", "date_key", "customer_key", "restaurant_key", "item_key", "driver_key", "order_status", "payment_method", "quantity", "unit_price", "gross_amount", "discount_amount", "net_amount", "is_quantity_suspect"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_line_key", Int64.Type}, {"order_id", Int64.Type}, {"line_no", Int64.Type}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"restaurant_key", Int64.Type}, {"item_key", Int64.Type}, {"driver_key", Int64.Type}, {"order_status", type text}, {"payment_method", type text}, {"quantity", Int64.Type}, {"unit_price", Currency.Type}, {"gross_amount", Currency.Type}, {"discount_amount", Currency.Type}, {"net_amount", Currency.Type}, {"is_quantity_suspect", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

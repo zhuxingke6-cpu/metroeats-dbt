@@ -1,0 +1,14 @@
+# dbt reads this file from the project folder, so no ~/.dbt setup is needed.
+# No secrets: auth is your own Google login (gcloud auth application-default login).
+# Set METROEATS_GCP_PROJECT to the GCP project that holds metroeats_raw.
+metroeats:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('METROEATS_GCP_PROJECT') }}"
+      dataset: metroeats_dbt
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 300

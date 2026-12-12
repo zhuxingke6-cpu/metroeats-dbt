@@ -1,0 +1,72 @@
+table dim_driver
+	lineageTag: 206f0738-e17a-5b6d-994a-a1ad4b26fc9f
+
+	column driver_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e941b61b-2da1-5bc6-8a3f-1a94e12ee792
+		summarizeBy: none
+		sourceColumn: driver_key
+
+	column driver_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 0387e7df-9324-5311-bd1d-5061b2553035
+		summarizeBy: none
+		sourceColumn: driver_id
+
+	column driver_name
+		dataType: string
+		lineageTag: 9958d89e-b82c-5a95-8e60-f60e4fce5139
+		summarizeBy: none
+		sourceColumn: driver_name
+
+	column vehicle_type
+		dataType: string
+		lineageTag: eddb14ba-0cc5-5737-9042-ebe8ba764f5a
+		summarizeBy: none
+		sourceColumn: vehicle_type
+
+	column region
+		dataType: string
+		lineageTag: ea277d2c-d1b8-5d7d-9e9c-d9f46ebd5398
+		summarizeBy: none
+		sourceColumn: region
+
+	column hire_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 744373a9-323e-53b2-aecd-2404708121ee
+		summarizeBy: none
+		sourceColumn: hire_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hire_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 96af8c4b-fe0e-599c-a26d-2d5c42eb8b4b
+		summarizeBy: none
+		sourceColumn: hire_year
+
+	column driver_status
+		dataType: string
+		lineageTag: 01c81ad9-cf35-56ef-a87f-f96465bba53b
+		summarizeBy: none
+		sourceColumn: driver_status
+
+	partition dim_driver = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "dim_driver", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"driver_key", "driver_id", "driver_name", "vehicle_type", "region", "hire_date", "hire_year", "driver_status"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"driver_key", Int64.Type}, {"driver_id", Int64.Type}, {"driver_name", type text}, {"vehicle_type", type text}, {"region", type text}, {"hire_date", type date}, {"hire_year", Int64.Type}, {"driver_status", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

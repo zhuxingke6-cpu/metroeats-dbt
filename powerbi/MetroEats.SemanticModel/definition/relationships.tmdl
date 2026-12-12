@@ -1,0 +1,35 @@
+relationship 0cbb09b6-7451-5286-a147-502172c9d1f6
+	fromColumn: fct_order_lines.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship 5396ca09-1673-5ec6-9a48-315c6d0ac6a3
+	fromColumn: fct_order_lines.restaurant_key
+	toColumn: dim_restaurant.restaurant_key
+
+relationship e470e1e6-656a-55b4-afaf-6ac9a5e64fcd
+	fromColumn: fct_order_lines.item_key
+	toColumn: dim_item.item_key
+
+relationship 7f65a704-847e-5c6c-93ad-19b38983efdd
+	fromColumn: fct_order_lines.driver_key
+	toColumn: dim_driver.driver_key
+
+relationship 9c2709d0-fc17-5817-9e4b-2208a43a11b7
+	fromColumn: fct_order_lines.date_key
+	toColumn: dim_date.date_key
+
+relationship 6c20a6ca-8ee0-5188-ba45-b09a27e83785
+	fromColumn: fct_orders.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship 6e978768-b8d5-5bd5-8dfe-147805606f16
+	fromColumn: fct_orders.restaurant_key
+	toColumn: dim_restaurant.restaurant_key
+
+relationship 2e8fa2d6-f6bc-5f79-8908-c4e2ad7847bb
+	fromColumn: fct_orders.driver_key
+	toColumn: dim_driver.driver_key
+
+relationship 2e6dcb16-c3cd-5ecc-90b4-05e0a37c174b
+	fromColumn: fct_orders.date_key
+	toColumn: dim_date.date_key

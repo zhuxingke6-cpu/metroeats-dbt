@@ -1,0 +1,132 @@
+table fct_orders
+	lineageTag: db7121c5-dec3-56c7-8baf-32b5d7beb4a4
+
+	measure Orders = COUNTROWS ( fct_orders )
+		formatString: #,0
+		lineageTag: 88620ada-7535-5532-a559-7b5fb54b3305
+
+	measure 'Delivered Orders' = CALCULATE ( COUNTROWS ( fct_orders ), KEEPFILTERS ( fct_orders[order_status] = "delivered" ) )
+		formatString: #,0
+		lineageTag: 89cbac65-af58-596f-a03f-b7e2a57e9b12
+
+	measure 'Cancelled Orders' = CALCULATE ( COUNTROWS ( fct_orders ), KEEPFILTERS ( fct_orders[order_status] = "cancelled" ) )
+		formatString: #,0
+		lineageTag: f66dbe8b-faea-5948-9e7d-b9c5e50722b7
+
+	measure 'Cancellation Rate' = DIVIDE ( [Cancelled Orders], [Orders] )
+		formatString: 0.0%
+		lineageTag: a74cc086-ea70-595f-a883-ad5d016b404f
+
+	measure 'Avg Order Value (Clean)' = DIVIDE ( [Delivered Gross (Clean)], [Delivered Orders] )
+		formatString: \$#,0.00
+		lineageTag: 939a6817-854d-5a20-87d5-92500240900c
+
+	measure 'Avg Tip' = CALCULATE ( AVERAGE ( fct_orders[tip_amount] ), KEEPFILTERS ( fct_orders[order_status] = "delivered" ) )
+		formatString: \$#,0.00
+		lineageTag: 7a1374fd-d850-5c4a-93ef-aa9d6f2bd9aa
+
+	measure 'Ordering Customers' = CALCULATE ( DISTINCTCOUNT ( dim_customer[customer_id] ), fct_orders )
+		formatString: #,0
+		lineageTag: cac4c3c8-4b47-59a5-8133-abb78e6cd15b
+
+	measure 'Orders per Customer' = DIVIDE ( [Orders], [Ordering Customers] )
+		formatString: 0.0
+		lineageTag: 9921eaf2-0c3d-51bf-b35b-0c12a5ee88b7
+
+	measure 'Clean Gross per Customer' = DIVIDE ( [Delivered Gross (Clean)], [Ordering Customers] )
+		formatString: \$#,0
+		lineageTag: dd5b408c-83c1-57c5-a1d0-b68f3457add3
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 94b72ce1-f9a4-53c2-b033-8fea67830de1
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 56c3fc05-1e06-54df-a438-6189d9e7cedb
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 985f182c-ee19-59e8-a7a4-3871a84030be
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column restaurant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bf5912d0-5126-51f2-9454-0cba3981a2e4
+		summarizeBy: none
+		sourceColumn: restaurant_key
+
+	column driver_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6a0e5506-7e77-5ff4-a532-2dbbecb4f082
+		summarizeBy: none
+		sourceColumn: driver_key
+
+	column order_status
+		dataType: string
+		lineageTag: 7e2f302f-eb35-5cfc-bb10-ee7aa7b2029a
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column payment_method
+		dataType: string
+		lineageTag: 1f4d8f3b-1a9a-5371-b8db-cbb83d005a60
+		summarizeBy: none
+		sourceColumn: payment_method
+
+	column line_count
+		dataType: int64
+		formatString: 0
+		lineageTag: efd397c4-23fc-5037-b4b6-f5d1246bbeb5
+		summarizeBy: sum
+		sourceColumn: line_count
+
+	column item_quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 076fd816-8c2e-552a-86ce-02f3c586be52
+		summarizeBy: sum
+		sourceColumn: item_quantity
+
+	column gross_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: 5817f700-289e-552a-a2d7-a4941fe3e139
+		summarizeBy: sum
+		sourceColumn: gross_amount
+
+	column tip_amount
+		dataType: decimal
+		formatString: \$#,0.00
+		lineageTag: 40aa98ed-29fa-5744-a955-9c1e69e85ca8
+		summarizeBy: sum
+		sourceColumn: tip_amount
+
+	partition fct_orders = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Data = Dataset{[Name = "fct_orders", Kind = "Table"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"order_id", "date_key", "customer_key", "restaurant_key", "driver_key", "order_status", "payment_method", "line_count", "item_quantity", "gross_amount", "tip_amount"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_id", Int64.Type}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"restaurant_key", Int64.Type}, {"driver_key", Int64.Type}, {"order_status", type text}, {"payment_method", type text}, {"line_count", Int64.Type}, {"item_quantity", Int64.Type}, {"gross_amount", Currency.Type}, {"tip_amount", Currency.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

@@ -1,18 +1,25 @@
 """Run a .sql file (or inline SQL) on BigQuery and print the result as a table.
 
 Usage: python scripts/run_sql.py <file.sql | "SELECT ..."> [--csv out.csv]
+The token {project} in the SQL is replaced with METROEATS_GCP_PROJECT.
 Multiple statements separated by ';' are run as one BigQuery script; the last
 statement's result is printed.
 """
+import os
 import pathlib
 import sys
 
 from google.cloud import bigquery
 
+PROJECT = os.environ.get("METROEATS_GCP_PROJECT")
+if not PROJECT:
+    sys.exit("Set METROEATS_GCP_PROJECT to your GCP project id first.")
+
 arg = sys.argv[1]
 p = pathlib.Path(arg)
 sql = p.read_text(encoding="utf-8-sig") if p.suffix == ".sql" and p.exists() else arg
-client = bigquery.Client(project="aly-6600-mini-project-1")
+sql = sql.replace("{project}", PROJECT)
+client = bigquery.Client(project=PROJECT)
 job = client.query(sql)
 rows = list(job.result())
 if not rows:

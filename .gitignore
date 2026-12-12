@@ -4,7 +4,16 @@ logs/
 .user.yml
 .vscode/
 .claude/
+.venv/
 
-# credentials never go in the repo
-profiles.yml
-*.json
+# credentials never go in the repo (profiles.yml holds no secrets: OAuth + env var)
+*credentials*.json
+*service-account*.json
+*service_account*.json
+*-key.json
+client_secret*.json
+.env
+
+# Power BI Desktop local files
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
